@@ -4,6 +4,7 @@ import "../styles/Register.css";
 import logoImg from "../assets/logo.png";
 import api from "../api/axios";
 import GoogleAuthButton from "../components/GoogleAuthButton";
+import { DEMO_MODE } from "../demo/mode";
 import AuthBackground from "../components/AuthBackground";
 
 /* ─── Inline icons ─── */
@@ -220,8 +221,14 @@ export default function Register() {
       // Investors are approved instantly and get a token → log them straight in.
       if (data?.token) {
         localStorage.setItem("token", data.token);
-        localStorage.setItem("role", data.user?.role || "investor");
-        navigate("/HomeInvestor");
+        const signedRole = data.user?.role || role;
+        localStorage.setItem("role", signedRole);
+        navigate(
+          signedRole === "admin" ? "/Dashboard"
+            : signedRole === "doctor" ? "/HomeDoctor"
+            : signedRole === "investor" ? "/HomeInvestor"
+            : "/Home"
+        );
         return;
       }
       setStep("submitted");
@@ -441,16 +448,21 @@ export default function Register() {
                   : step === "settings" || (step === "details" && role !== "student")
                     // Investors are approved instantly (no admin review), so the
                     // "Submit for review" wording only fits students & doctors.
-                    ? (role === "investor" ? "Create account" : "Submit for review")
+                    // In the browser-only demo there is no admin review: the account is created and signed in.
+                    ? (DEMO_MODE || role === "investor" ? "Create account" : "Submit for review")
                     : <>Continue <I.arrow /></>}
               </button>
             </div>
 
-            {/* Google + login link only on first step */}
+            {/* Google + login link only on first step; the demo has no backend for Google sign-in */}
             {step === "role" && !googleMode && (
               <>
-                <div className="auth-divider">OR</div>
-                <GoogleAuthButton onToken={handleGoogleToken} disabled={loading} />
+                {!DEMO_MODE && (
+                  <>
+                    <div className="auth-divider">OR</div>
+                    <GoogleAuthButton onToken={handleGoogleToken} disabled={loading} />
+                  </>
+                )}
                 <p className="register-footer">
                   Already have an account? <a onClick={() => navigate("/login")}>Log in</a>
                 </p>

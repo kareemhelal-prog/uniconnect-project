@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import GoogleAuthButton from "../components/GoogleAuthButton";
+import { DEMO_MODE } from "../demo/mode";
 import "../styles/ProfileEdit.css";
 
 const API_BASE = "/api";
@@ -488,6 +489,8 @@ export default function ProfileEdit() {
               >
                 {googleBusy ? "…" : "Unlink"}
               </button>
+            ) : DEMO_MODE ? (
+              <span className="ep-linked-status">Not available in the demo</span>
             ) : (
               <div className="ep-link-btn-wrap">
                 <GoogleAuthButton onToken={handleLinkGoogle} disabled={googleBusy} label="Link Google" />

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { DEMO_USERS, DEMO_PASSWORD } from '../demo/mockApi'
+import { DEMO_MODE } from '../demo/mode'
 
 // Demo-only notice: lists the demo accounts on the auth pages.
 // Renders nothing outside demo mode or once the user is logged in.
@@ -13,7 +14,7 @@ export default function DemoBanner() {
   const [hidden, setHidden] = useState(false)
   const [copied, setCopied] = useState('')
 
-  if (import.meta.env.VITE_DEMO !== 'true') return null
+  if (!DEMO_MODE) return null
   if (hidden || localStorage.getItem('token')) return null
 
   const copy = (text) => {
