@@ -325,7 +325,12 @@ export default function Register() {
                   {role === "student" ? "Your university details" : "Your details"}
                 </h2>
                 {role === "student" && (
-                  <p className="wiz-hint">Enter your full name and 7-digit academic ID. An admin will verify your details before your account is activated.</p>
+                  <p className="wiz-hint">
+                    Enter your full name and 7-digit academic ID.{" "}
+                    {DEMO_MODE
+                      ? "In this demo your account is created straight away and stored in your browser."
+                      : "An admin will verify your details before your account is activated."}
+                  </p>
                 )}
 
                 <div className="register-form">
