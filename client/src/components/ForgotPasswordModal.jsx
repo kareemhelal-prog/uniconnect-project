@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/axios";
 import GoogleAuthButton from "./GoogleAuthButton";
+import { DEMO_MODE } from "../demo/mode";
 import "./ForgotPasswordModal.css";
 
 /**
@@ -51,22 +52,36 @@ export default function ForgotPasswordModal({ onClose }) {
         {step === "choose" && (
           <>
             <h3 className="fpm-title">Reset your password</h3>
-            <p className="fpm-sub">Choose how you'd like to verify your identity.</p>
+            {DEMO_MODE ? (
+              <>
+                <p className="fpm-sub">
+                  This demo runs entirely in your browser, so password reset is not available.
+                  Log in with one of the demo accounts shown in the Demo panel.
+                </p>
+                <button className="fpm-email-btn" onClick={onClose}>
+                  Back to log in
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="fpm-sub">Choose how you'd like to verify your identity.</p>
 
-            <GoogleAuthButton
-              onToken={handleGoogleToken}
-              onError={() => showMsg("Google sign-in was cancelled", "error")}
-              label="Reset with Google"
-            />
+                <GoogleAuthButton
+                  onToken={handleGoogleToken}
+                  onError={() => showMsg("Google sign-in was cancelled", "error")}
+                  label="Reset with Google"
+                />
 
-            <div className="fpm-divider"><span>OR</span></div>
+                <div className="fpm-divider"><span>OR</span></div>
 
-            <button
-              className="fpm-email-btn"
-              onClick={() => { onClose(); navigate("/forgot-password"); }}
-            >
-              ✉️ Reset with Email (OTP)
-            </button>
+                <button
+                  className="fpm-email-btn"
+                  onClick={() => { onClose(); navigate("/forgot-password"); }}
+                >
+                  ✉️ Reset with Email (OTP)
+                </button>
+              </>
+            )}
           </>
         )}
 

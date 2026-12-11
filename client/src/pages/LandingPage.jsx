@@ -142,6 +142,7 @@ export default function LandingPage() {
   const heroRef = useRef(null);
   const statsRef = useRef(null);
   const [statsActive, setStatsActive] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   /* Mouse spotlight glow */
   useEffect(() => {
@@ -220,11 +221,28 @@ export default function LandingPage() {
             <a href="#roles" className="lp-nav-link">Who's it for</a>
             <a href="#stats" className="lp-nav-link">Impact</a>
           </nav>
+          <button
+            type="button"
+            className={`lp-menu-toggle ${menuOpen ? "open" : ""}`}
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            aria-controls="lp-mobile-menu"
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            <span /><span /><span />
+          </button>
           <div className="lp-header-cta">
             <button className="lp-btn-ghost" onClick={() => navigate("/login")}>Sign In</button>
             <button className="lp-btn-primary" onClick={() => navigate("/register")}>Get Started</button>
           </div>
         </div>
+        {menuOpen && (
+          <nav className="lp-mobile-menu" id="lp-mobile-menu">
+            <a href="#features" onClick={() => setMenuOpen(false)}>Features</a>
+            <a href="#roles" onClick={() => setMenuOpen(false)}>Who's it for</a>
+            <a href="#stats" onClick={() => setMenuOpen(false)}>Impact</a>
+          </nav>
+        )}
       </header>
 
       {/* ── Hero ────────────────────────────────────── */}

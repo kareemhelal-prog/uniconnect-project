@@ -13,7 +13,7 @@ export const DEMO_USERS = [
 ]
 // kept for backward compatibility with any existing import of DEMO_USER
 export const DEMO_USER = { username: DEMO_USERS[0].username, password: DEMO_PASSWORD }
-const demoHint = () => DEMO_USERS.map((d) => `${d.username} (${d.role})`).join(' / ') + ` — password ${DEMO_PASSWORD}`
+const hintToPanel = 'Use one of the demo accounts listed in the Demo panel.'
 const KEY = 'uc_demo_db_v2' // bumped so browsers that cached the old seed pick up the new usernames
 let db
 function load() {
@@ -145,11 +145,34 @@ const A = '/auth'
 R('POST', A, '/login', ({ b }) => {
   const id = String(b.identifier || b.email || '').trim().toLowerCase()
   if (!id || !b.password) fail(400, 'Academic ID / email and password are required')
-  const u = db.users.find((x) => DEMO_USERS.some((d) => d.username === x.username) && (String(x.username).toLowerCase() === id || String(x.email).toLowerCase() === id))
-  if (!u || b.password !== DEMO_PASSWORD) fail(401, `Demo mode: log in with ${demoHint()}`, { code: 'invalid_credentials' })
+  const u = db.users.find((x) => String(x.username).toLowerCase() === id || String(x.email || '').toLowerCase() === id)
+  if (!u) fail(401, `Demo mode: ${hintToPanel}`, { code: 'invalid_credentials' })
+  // Seeded demo accounts share DEMO_PASSWORD; accounts created in the demo keep their own.
+  if (b.password !== (u.password || DEMO_PASSWORD)) fail(401, `Demo mode: ${hintToPanel}`, { code: 'invalid_credentials' })
   return { message: 'Login successful', token: makeToken(u), user: authUser(u) }
 }, true)
-R('POST', A, '/register', () => fail(403, `Registration is disabled in the demo. Log in with ${demoHint()}`), true)
+// Registration works in the demo: the new account is stored in localStorage and
+// signed in straight away (no admin review, no OTP email in a browser-only demo).
+R('POST', A, '/register', ({ b }) => {
+  const role = ['student', 'doctor', 'investor'].includes(String(b.role || '').toLowerCase()) ? String(b.role).toLowerCase() : 'student'
+  const name = String(b.name || '').trim()
+  const email = String(b.email || '').trim().toLowerCase()
+  if (!name || !email || !b.password) fail(400, 'Name, email and password are required', { code: 'validation' })
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fail(400, 'Please enter a valid email address', { code: 'validation' })
+  if (db.users.some((u) => String(u.email || '').toLowerCase() === email)) fail(409, 'This email is already registered. Please log in.', { code: 'email_exists' })
+  let username = String(b.studentId || email.split('@')[0] || '').trim() || `user${nextId('users')}`
+  while (db.users.some((u) => String(u.username).toLowerCase() === username.toLowerCase())) username = `${username}${Math.floor(Math.random() * 90 + 10)}`
+  const id = nextId('users')
+  const u = { id, username, name, email, password: String(b.password), role, phone_number: b.phone_number || null,
+    profile_picture: '', bio: null, ui_theme: 'dark', is_active: 1, created_at: now(), updated_at: now(),
+    otp_code: null, otp_expires_at: null, google_id: null, google_email: null, reviewed_by: null,
+    account_status: 'approved', reviewed_at: now(), rejection_reason: null, needs_profile: 0, is_onboarded: 1, last_seen: now() }
+  db.users.push(u)
+  if (role === 'student') db.profile_studies.push({ id: nextId('profile_studies'), user_id: id, faculty: null, major: null,
+    academic_year: b.academicYear || null, graduation_year: null, created_at: now(), track: b.track || null, academic_id: b.studentId || null })
+  save()
+  return [201, { message: 'Account created', token: makeToken(u), user: authUser(u) }]
+}, true)
 R('POST', A, '/complete-registration', ({ me, b }) => { Object.assign(me, { is_onboarded: me.is_onboarded }); save(); return { status: 'approved', token: makeToken(me), user: authUser(me) } })
 R('POST', A, '/onboarding-complete', ({ me }) => { me.is_onboarded = 1; save(); return { success: true } })
 R('POST', A, '/google', () => fail(400, 'Google sign-in is disabled in the demo. Use a demo account.'), true)
@@ -163,7 +186,7 @@ R('GET', A, '/profile', ({ me }) => {
     phone: me.phone_number, year: ps.academic_year, skills: db.user_skills.filter((s) => s.user_id == me.id).map((s) => (byId('skills', s.skill_id) || {}).name).filter(Boolean) } }
 })
 R('PUT', A, '/profile', ({ me, b }) => { for (const k of ['name', 'bio', 'profile_picture']) if (b[k] !== undefined) me[k] = b[k]; if (b.phone !== undefined) me.phone_number = b.phone; save(); return { success: true, message: 'Profile updated successfully' } })
-R('PUT', A, '/profile/change-password', ({ me, b }) => { if (b.currentPassword && b.currentPassword !== me.password) fail(400, 'Current password is incorrect'); if (b.newPassword) me.password = b.newPassword; save(); return { success: true, message: 'Password changed successfully' } })
+R('PUT', A, '/profile/change-password', ({ me, b }) => { if (b.currentPassword && b.currentPassword !== (me.password || DEMO_PASSWORD)) fail(400, 'Current password is incorrect'); if (b.newPassword) me.password = b.newPassword; save(); return { success: true, message: 'Password changed successfully' } })
 
 // USERS
 const U = '/users'

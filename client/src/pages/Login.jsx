@@ -4,6 +4,7 @@ import "../styles/Login.css";
 import api from '../api/axios';
 import { useNavigate } from 'react-router-dom';
 import GoogleAuthButton from '../components/GoogleAuthButton';
+import { DEMO_MODE } from '../demo/mode';
 import ForgotPasswordModal from '../components/ForgotPasswordModal';
 
 /* Activity icons drifting in the background */
@@ -273,9 +274,13 @@ export default function Login() {
               </a>
             </div>
 
-            <div className="auth-divider">OR</div>
-
-            <GoogleAuthButton onToken={handleGoogleToken} disabled={loading} />
+            {/* Google sign-in needs a real backend; the browser-only demo hides it. */}
+            {!DEMO_MODE && (
+              <>
+                <div className="auth-divider">OR</div>
+                <GoogleAuthButton onToken={handleGoogleToken} disabled={loading} />
+              </>
+            )}
 
             {msg && (
               <div className={`uc-msg uc-msg-${msg.type}`}>
